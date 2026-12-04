@@ -344,12 +344,18 @@
 
                 <!-- Slice Inspector & Display Toggles Card -->
                 <div class="glass-panel p-4 rounded-xl space-y-3">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-[#CCCC99] flex items-center gap-1.5">
-                        <i class="fa-solid fa-magnifying-glass text-[#FFC72C]"></i> Subinterval Inspector & Options
-                    </h2>
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-[#CCCC99] flex items-center gap-1.5">
+                            <i class="fa-solid fa-magnifying-glass text-[#FFC72C]"></i> Subinterval Inspector & Options
+                        </h2>
+                        <button id="toggleInspectBtn" onclick="toggleInspectHighlight()" title="Toggle Yellow Slice Highlight On/Off" class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-[#FFC72C]/20 text-[#FFC72C] border border-[#FFC72C]/50 hover:bg-[#FFC72C]/30 flex items-center gap-1 transition">
+                            <i id="toggleInspectBtnIcon" class="fa-solid fa-eye"></i>
+                            <span id="toggleInspectBtnText">Highlight On</span>
+                        </button>
+                    </div>
 
                     <!-- Subinterval Slider -->
-                    <div class="space-y-1">
+                    <div id="subintervalSliderWrapper" class="space-y-1 transition-opacity duration-150">
                         <div class="flex justify-between text-xs">
                             <span class="text-[#CCCC99] font-medium">Inspect Subinterval (i):</span>
                             <span id="subintervalIdxText" class="text-[#FFC72C] font-mono font-bold">Subinterval 1</span>
@@ -374,6 +380,10 @@
                         <label class="flex items-center gap-2 cursor-pointer text-[#CCCC99]">
                             <input type="checkbox" id="showShapeFillCheck" checked class="accent-[#FFC72C] rounded">
                             <span>Fill Shapes</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer text-[#CCCC99] col-span-2">
+                            <input type="checkbox" id="showInspectHighlightCheck" checked class="accent-[#FFC72C] rounded">
+                            <span>Highlight Inspected Slice (Yellow)</span>
                         </label>
                     </div>
                 </div>
@@ -433,14 +443,17 @@
                 </div>
 
                 <!-- Subinterval Inspector Stepper -->
-                <div class="hidden sm:flex items-center gap-1.5 bg-[#001a2c] px-2.5 py-1 rounded-xl border border-[#CCCC99]/30">
+                <div id="hudInspectWrapper" class="hidden sm:flex items-center gap-1.5 bg-[#001a2c] px-2.5 py-1 rounded-xl border border-[#CCCC99]/30 transition-opacity duration-150">
                     <span class="text-xs text-[#CCCC99] font-semibold">Slice:</span>
-                    <button onclick="stepInspect(-1)" class="w-6 h-6 rounded-md bg-[#002B49] hover:bg-[#FFC72C] hover:text-[#002B49] text-white font-bold text-xs flex items-center justify-center transition">
+                    <button id="hudInspectPrevBtn" onclick="stepInspect(-1)" class="w-6 h-6 rounded-md bg-[#002B49] hover:bg-[#FFC72C] hover:text-[#002B49] text-white font-bold text-xs flex items-center justify-center transition">
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <span id="hudInspectValue" class="text-xs font-mono font-bold text-white min-w-[34px] text-center">1/6</span>
-                    <button onclick="stepInspect(1)" class="w-6 h-6 rounded-md bg-[#002B49] hover:bg-[#FFC72C] hover:text-[#002B49] text-white font-bold text-xs flex items-center justify-center transition">
+                    <button id="hudInspectNextBtn" onclick="stepInspect(1)" class="w-6 h-6 rounded-md bg-[#002B49] hover:bg-[#FFC72C] hover:text-[#002B49] text-white font-bold text-xs flex items-center justify-center transition">
                         <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                    <button id="hudToggleInspectBtn" onclick="toggleInspectHighlight()" title="Toggle Yellow Slice Highlight On/Off" class="ml-0.5 w-6 h-6 rounded-md bg-[#FFC72C] text-[#002B49] font-bold text-xs flex items-center justify-center transition">
+                        <i id="hudToggleInspectIcon" class="fa-solid fa-eye text-[10px]"></i>
                     </button>
                 </div>
 
@@ -634,6 +647,7 @@
             n: 6,
             method: 'trapezoid', // 'left', 'right', 'midpoint', 'trapezoid', 'simpson'
             inspectedIdx: 1,     // 1 to n
+            showInspectHighlight: true,
             showExactArea: true,
             showSamplePoints: true,
             showGrid: true,
@@ -1133,11 +1147,66 @@
         }
 
         function stepInspect(delta) {
+            if (!state.showInspectHighlight) {
+                state.showInspectHighlight = true;
+            }
             let nextIdx = state.inspectedIdx + delta;
             if (nextIdx < 1) nextIdx = state.n;
             if (nextIdx > state.n) nextIdx = 1;
             state.inspectedIdx = nextIdx;
             updateAll();
+        }
+
+        function toggleInspectHighlight(forceState) {
+            state.showInspectHighlight = typeof forceState === 'boolean' ? forceState : !state.showInspectHighlight;
+            updateAll();
+        }
+
+        function syncInspectHighlightUI() {
+            const active = state.showInspectHighlight;
+
+            const check = document.getElementById('showInspectHighlightCheck');
+            if (check) check.checked = active;
+
+            const btn = document.getElementById('toggleInspectBtn');
+            const btnIcon = document.getElementById('toggleInspectBtnIcon');
+            const btnText = document.getElementById('toggleInspectBtnText');
+            if (btn && btnIcon && btnText) {
+                if (active) {
+                    btn.className = 'px-2 py-0.5 text-[11px] font-bold rounded-md bg-[#FFC72C]/20 text-[#FFC72C] border border-[#FFC72C]/50 hover:bg-[#FFC72C]/30 flex items-center gap-1 transition';
+                    btnIcon.className = 'fa-solid fa-eye';
+                    btnText.textContent = 'Highlight On';
+                } else {
+                    btn.className = 'px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#001a2c] text-[#CCCC99]/70 border border-[#CCCC99]/30 hover:text-[#CCCC99] flex items-center gap-1 transition';
+                    btnIcon.className = 'fa-solid fa-eye-slash';
+                    btnText.textContent = 'Highlight Off';
+                }
+            }
+
+            const sliderWrap = document.getElementById('subintervalSliderWrapper');
+            const idxText = document.getElementById('subintervalIdxText');
+            if (sliderWrap) {
+                sliderWrap.classList.toggle('opacity-50', !active);
+            }
+            if (idxText) {
+                idxText.textContent = active ? `Subinterval ${state.inspectedIdx}` : `Subinterval ${state.inspectedIdx} (Hidden)`;
+            }
+
+            const hudBtn = document.getElementById('hudToggleInspectBtn');
+            const hudIcon = document.getElementById('hudToggleInspectIcon');
+            const hudVal = document.getElementById('hudInspectValue');
+            if (hudBtn && hudIcon) {
+                if (active) {
+                    hudBtn.className = 'ml-0.5 w-6 h-6 rounded-md bg-[#FFC72C] text-[#002B49] font-bold text-xs flex items-center justify-center transition';
+                    hudIcon.className = 'fa-solid fa-eye text-[10px]';
+                } else {
+                    hudBtn.className = 'ml-0.5 w-6 h-6 rounded-md bg-[#002B49] text-[#CCCC99]/70 border border-[#CCCC99]/30 font-bold text-xs flex items-center justify-center transition';
+                    hudIcon.className = 'fa-solid fa-eye-slash text-[10px]';
+                }
+            }
+            if (hudVal) {
+                hudVal.classList.toggle('opacity-50', !active);
+            }
         }
 
         // --- Master Update ---
@@ -1160,7 +1229,7 @@
             if (state.inspectedIdx > state.n) state.inspectedIdx = state.n;
             if (state.inspectedIdx < 1) state.inspectedIdx = 1;
             subSlider.value = state.inspectedIdx;
-            document.getElementById('subintervalIdxText').textContent = `Subinterval ${state.inspectedIdx}`;
+            syncInspectHighlightUI();
 
             // Sync Presentation HUD Readouts
             const hudN = document.getElementById('hudNValue');
@@ -1307,8 +1376,18 @@
                 x_sample = (x_start + x_end) / 2;
                 subArea = (dx / 2) * (compiledF(x_start) + compiledF(x_end));
             } else if (method === 'simpson') {
+                const pairBase = k - (k % 2);
+                const x0_p = a + pairBase * dx;
+                const x1_p = a + (pairBase + 1) * dx;
+                const x2_p = a + (pairBase + 2) * dx;
+                const y0_p = compiledF(x0_p);
+                const y1_p = compiledF(x1_p);
+                const y2_p = compiledF(x2_p);
                 x_sample = (x_start + x_end) / 2;
-                subArea = (dx / 3) * (compiledF(x_start) + 4 * compiledF(x_sample) + compiledF(x_end)) / 2; 
+                // Exact integral of the fitted parabola on the first half [-1, 0] vs second half [0, 1]
+                subArea = (k % 2 === 0)
+                    ? (dx / 12) * (5 * y0_p + 8 * y1_p - y2_p)
+                    : (dx / 12) * (-y0_p + 8 * y1_p + 5 * y2_p);
             }
 
             const y_sample = compiledF(x_sample);
@@ -1446,6 +1525,7 @@
                 const subIdx = getSubintervalAtPx(pxX);
                 if (subIdx !== null) {
                     state.inspectedIdx = subIdx;
+                    state.showInspectHighlight = true;
                     updateAll();
                 }
             });
@@ -1547,7 +1627,7 @@
             for (let i = 0; i < n; i++) {
                 const x0 = a + i * dx;
                 const x1 = a + (i + 1) * dx;
-                const isInspected = (i + 1 === inspectedIdx);
+                const isInspected = state.showInspectHighlight && (i + 1 === inspectedIdx);
 
                 // Colors using Palette: Yellow for Inspected, Vegas Gold for Normal
                 const fillColor = isInspected ? 'rgba(255, 199, 44, 0.45)' : 'rgba(204, 204, 153, 0.25)';
@@ -1614,35 +1694,45 @@
                     }
 
                 } else if (method === 'simpson') {
-                    // Draw Parabolic Segments over pairs of subintervals (i, i+1)
-                    if (i % 2 === 0 && i + 1 < n) {
-                        const x0_p = a + i * dx;
-                        const x1_p = a + (i + 1) * dx;
-                        const x2_p = a + (i + 2) * dx;
+                    // Render individual Δx parabolic slices (matching RAM & Trapezoid widths)
+                    // while alternating shade slightly between each parabolic pair (pairIndex % 2)
+                    const pairBase = i - (i % 2);
+                    const pairIndex = Math.floor(i / 2);
+                    if (pairBase + 1 < n) {
+                        const x0_p = a + pairBase * dx;
+                        const x1_p = a + (pairBase + 1) * dx;
+                        const x2_p = a + (pairBase + 2) * dx;
 
                         const y0_p = compiledF(x0_p);
                         const y1_p = compiledF(x1_p);
                         const y2_p = compiledF(x2_p);
 
-                        ctx.beginPath();
-                        ctx.moveTo(toPxX(x0_p), toPxY(0));
-                        ctx.lineTo(toPxX(x0_p), toPxY(y0_p));
+                        // First half of the parabola covers t in [-1, 0]; second half covers t in [0, 1]
+                        const tStart = (i % 2 === 0) ? -1 : 0;
+                        const tEnd = (i % 2 === 0) ? 0 : 1;
+                        const evalParabola = (t) => y1_p + ((y2_p - y0_p) / 2) * t + ((y0_p - 2 * y1_p + y2_p) / 2) * t * t;
 
-                        const stepsP = 40;
-                        for (let s = 0; s <= stepsP; s++) {
-                            const t = -1 + (2 * s) / stepsP;
+                        ctx.beginPath();
+                        ctx.moveTo(toPxX(x0), toPxY(0));
+                        ctx.lineTo(toPxX(x0), toPxY(evalParabola(tStart)));
+
+                        const stepsP = 24;
+                        for (let s = 1; s <= stepsP; s++) {
+                            const t = tStart + (s / stepsP) * (tEnd - tStart);
                             const x_curr = x1_p + t * dx;
-                            const y_curr = y1_p + ((y2_p - y0_p) / 2) * t + ((y0_p - 2 * y1_p + y2_p) / 2) * t * t;
-                            ctx.lineTo(toPxX(x_curr), toPxY(y_curr));
+                            ctx.lineTo(toPxX(x_curr), toPxY(evalParabola(t)));
                         }
 
-                        ctx.lineTo(toPxX(x2_p), toPxY(0));
+                        ctx.lineTo(toPxX(x1), toPxY(0));
                         ctx.closePath();
 
-                        const isPairInspected = (i + 1 === inspectedIdx || i + 2 === inspectedIdx);
-                        ctx.fillStyle = isPairInspected ? 'rgba(255, 199, 44, 0.45)' : 'rgba(204, 204, 153, 0.25)';
-                        ctx.strokeStyle = isPairInspected ? '#FFC72C' : '#CCCC99';
-                        ctx.lineWidth = (isPairInspected ? 2.5 : 1.5 * densityScale) * presScale;
+                        // Subtle alternating tint between consecutive parabolic regions without creating double-wide blocks
+                        const altFill = (pairIndex % 2 === 0)
+                            ? 'rgba(204, 204, 153, 0.28)'
+                            : 'rgba(148, 197, 214, 0.22)';
+                        ctx.fillStyle = isInspected ? 'rgba(255, 199, 44, 0.45)' : altFill;
+                        ctx.strokeStyle = isInspected ? '#FFC72C' : '#CCCC99';
+                        ctx.lineWidth = (isInspected ? 2.5 : 1.5 * densityScale) * presScale;
 
                         if (state.showShapeFill) ctx.fill();
                         ctx.stroke();
@@ -1650,9 +1740,10 @@
                         if (state.showSamplePoints) {
                             ctx.fillStyle = '#FFC72C';
                             ctx.beginPath();
-                            ctx.arc(toPxX(x0_p), toPxY(y0_p), 3.5 * densityScale * presScale, 0, Math.PI * 2);
-                            ctx.arc(toPxX(x1_p), toPxY(y1_p), 3.5 * densityScale * presScale, 0, Math.PI * 2);
-                            ctx.arc(toPxX(x2_p), toPxY(y2_p), 3.5 * densityScale * presScale, 0, Math.PI * 2);
+                            ctx.arc(toPxX(x0), toPxY(compiledF(x0)), 3.5 * densityScale * presScale, 0, Math.PI * 2);
+                            if (i === n - 1) {
+                                ctx.arc(toPxX(x1), toPxY(compiledF(x1)), 3.5 * densityScale * presScale, 0, Math.PI * 2);
+                            }
                             ctx.fill();
                         }
                     }
@@ -1778,11 +1869,17 @@
             // Subinterval Inspector Slider
             document.getElementById('subintervalSlider').addEventListener('input', (e) => {
                 state.inspectedIdx = parseInt(e.target.value) || 1;
-                document.getElementById('subintervalIdxText').textContent = `Subinterval ${state.inspectedIdx}`;
+                if (!state.showInspectHighlight) {
+                    state.showInspectHighlight = true;
+                }
                 updateAll();
             });
 
             // Toggles
+            document.getElementById('showInspectHighlightCheck').addEventListener('change', (e) => {
+                state.showInspectHighlight = e.target.checked;
+                updateAll();
+            });
             document.getElementById('showExactAreaCheck').addEventListener('change', (e) => {
                 state.showExactArea = e.target.checked;
                 drawGraph();
